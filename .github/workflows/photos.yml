@@ -1,0 +1,83 @@
+name: photos
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/photos.yml'
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: fetch photos
+        run: |
+          mkdir -p img
+          i=1
+          for u in \
+            "https://i.pinimg.com/originals/48/cf/d6/48cfd63de50f4131d477b558faea8b0f.jpg" \
+            "https://i.pinimg.com/originals/c7/18/b9/c718b958dfc6b986a06fc52b6a67605d.jpg" \
+            "https://i.pinimg.com/originals/a4/5d/67/a45d67a3a22cf16cb27c666b985a06d2.jpg" \
+            "https://i.pinimg.com/originals/14/d9/a0/14d9a0cf184e81de6ac92bbd4d2777b6.jpg" \
+            "https://i.pinimg.com/originals/71/6a/78/716a78fddcc77113fdc729a00bdd9cd3.jpg" \
+            "https://i.pinimg.com/originals/8a/46/d3/8a46d30451af3809db11dcdf9e472d52.jpg" \
+            "https://i.pinimg.com/originals/e9/a7/87/e9a787b73634ef8384d602773b201246.jpg" \
+            "https://i.pinimg.com/originals/39/ec/00/39ec00e08d6027b2f275273fc791c12a.jpg" \
+            "https://i.pinimg.com/originals/ef/3f/30/ef3f30f8e6f1c9935aa8e2234b384659.jpg" \
+            "https://i.pinimg.com/originals/a1/23/86/a1238681396c4f173da30d5ae431d6ac.jpg" \
+            "https://i.pinimg.com/originals/b4/d1/f3/b4d1f333eaec040ed7129a085f628930.jpg" \
+            "https://i.pinimg.com/originals/d0/7e/0d/d07e0d9cc30fca0375e97369951a02e3.jpg"
+          do
+            n=$(printf "%02d" $i)
+            if [ ! -s "img/$n.jpg" ]; then curl -sSL --retry 3 -A "Mozilla/5.0" -e "https://www.pinterest.com/" "$u" -o "img/$n.jpg"; fi
+            i=$((i+1))
+          done
+          ls -l img | head -20
+      - name: resize
+        run: |
+          if ! command -v convert >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick; fi
+          for f in img/*.jpg; do
+            if [ $(stat -c%s "$f") -gt 150000 ]; then
+              convert "$f" -resize 760x1013^ -gravity north -extent 760x1013 -strip -interlace Plane -quality 78 "$f"
+            fi
+          done
+          du -sh img
+      - name: restore and patch app.js
+        run: |
+          for c in $(git log --format=%H -- app.js); do
+            if git show $c:app.js | grep -q 'data:image/jpeg;base64'; then BASE=$c; break; fi
+          done
+          echo "base commit $BASE"
+          git show $BASE:app.js > app.js
+          wc -c app.js
+          python3 - <<'PY'
+          import re, glob
+          s = open('app.js', encoding='utf-8').read()
+          files = sorted(glob.glob('img/*.jpg'))
+          ms = list(re.finditer(r'"data:image/[a-z]+;base64,[A-Za-z0-9+/=]+"', s))
+          assert len(ms) == len(files), (len(ms), len(files))
+          out = []
+          last = 0
+          for m, f in zip(ms, files):
+              out.append(s[last:m.start()])
+              out.append('"%s"' % f)
+              last = m.end()
+          out.append(s[last:])
+          s = ''.join(out)
+          m2 = re.search(r'lockSub:"([^"]*)"', s)
+          if m2 and 'demo' not in m2.group(1):
+              s = s[:m2.end()-1] + ' \u00b7 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0644\u0644\u062a\u062c\u0631\u0628\u0629: demo' + s[m2.end()-1:]
+          open('app.js', 'w', encoding='utf-8').write(s)
+          print('ok', len(s), 'imgs', len(files))
+          PY
+          node --check app.js && echo SYNTAX-OK
+      - name: commit
+        run: |
+          git config user.name "khaternaser5-sys"
+          git config user.email "khaternaser5@gmail.com"
+          git add -A
+          git commit -m "real photos + demo password hint" || echo nothing-to-commit
+          git push
