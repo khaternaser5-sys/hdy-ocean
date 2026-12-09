@@ -1,0 +1,16 @@
+name: text3
+on: workflow_dispatch
+permissions: {contents: write}
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo 'aW1wb3J0IGlvLCByZQpuZXcgPSAnWyLZitinINmG2K/ZidiMINi12YjYqtmDINio2YrZh9iv2ZHZiiDYstmKINin2YTYqNit2LEg2KjYp9mE2YTZitmEIPCfjIoiLCLZhNmIINin2YTYr9mG2YrYpyDYstit2YXYqtmD2Iwg2KrYudin2YTZiSDZh9mG2Kcg2YjYp9mC2LnYr9mKINmF2LnYp9mK2Kcg2LTZiNmK2KkiLCLZg9mEINi12YjYsdipINmH2YbYpyDZgdmK2YfYpyDYsNmD2LHZidiMINmI2YPZhCDYsNmD2LHZiSDZgdmK2YfYpyDYpdmG2KrZiiIsItmI2LnYrzog2YXZh9mF2Kcg2KjYudiv2Kog2KfZhNmF2LPYp9mB2KfYqtiMINij2YbYpyDZgdmKINmG2YHYsyDYp9mE2YXZg9in2YYg8J+SmSJdJwpwID0gJ2FwcC5qcycKcyA9IGlvLm9wZW4ocCwgZW5jb2Rpbmc9J3V0Zi04JykucmVhZCgpCnMyID0gcmUuc3ViKHInbXNncz1cW1teXF1dKlxdJywgbGFtYmRhIG06ICdtc2dzPScgKyBuZXcsIHMsIGNvdW50PTEpCnByaW50KCdjaGFuZ2VkJywgczIgIT0gcykKaW8ub3BlbihwLCAndycsIGVuY29kaW5nPSd1dGYtOCcpLndyaXRlKHMyKQpoID0gJ2luZGV4Lmh0bWwnCnQgPSBpby5vcGVuKGgsIGVuY29kaW5nPSd1dGYtOCcpLnJlYWQoKQp0ID0gcmUuc3ViKHInYXBwXC5qc1w/dj1cZCsnLCAnYXBwLmpzP3Y9NicsIHQpCmlvLm9wZW4oaCwgJ3cnLCBlbmNvZGluZz0ndXRmLTgnKS53cml0ZSh0KQpwcmludCgndjYnLCB0LmNvdW50KCdhcHAuanM/dj02JykpCg==' | base64 -d > /tmp/t.py
+          python3 /tmp/t.py
+          git config user.name bot
+          git config user.email bot@example.com
+          git add -A
+          git commit -m text3 || true
+          git push
